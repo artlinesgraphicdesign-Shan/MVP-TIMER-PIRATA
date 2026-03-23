@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MVP Timer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #111;
+      color: white;
+      max-width: 1200px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    h2 { text-align: center; }
+
+    .top-btn {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      background: crimson;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 50px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .card {
+      background: #1e1e1e;
+      margin-top: 20px;
+      border-radius: 12px;
+      padding: 30px;
+      text-align: center;
+      transition: 0.2s;
+    }
+
+    .active {
+      box-shadow: 0 0 10px #00c853;
+      border: 1px solid #00c853;
+    }
+
+    .card img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+    }
+
+    input {
+      width: 80%;
+      margin-top: 20px;
+      padding: 5px;
+      border-radius: 6px;
+      border: none;
+    }
+
+    button {
+      width: 80%;
+      margin-top: 5px;
+      padding: 6px;
+      border-radius: 6px;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .set-btn { background: #00c853; color: white; }
+    .clear-btn { background: red; color: white; }
+
+    .time {
+      margin-top: 5px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .green { color: #00e676; }
+    .yellow { color: #ffd600; }
+    .red { color: #ff5252; }
+    .spawned { color: #00e5ff; }
+  </style>
+</head>
+<body>
+
+<h2>MVP Timer</h2>
+
+<button class="top-btn" onclick="resetAll()">RESET ALL TIMERS</button>
+
+<div class="grid" id="grid"></div>
+
+<audio id="alertSound">
+  <source src="https://www.soundjay.com/buttons/sounds/beep-07.mp3">
+</audio>
+
+<script>
+const MVP_LIST = [
+ {name:"Amon Ra", respawn:70, id:1511},
+  {name:"Bacsojin", respawn:127, id:1630},
+  {name:"Baphomet", respawn:130, id:1039},
+  {name:"Beelzebub", respawn:730, id:1873},
+  {name:"Dark Lord", respawn:70, id:1272},
+  {name:"Detale", respawn:190, id:1719},
+  {name:"Doppelganger", respawn:130, id:1046},
+  {name:"Dracula", respawn:70, id:1389},
+  {name:"Drake", respawn:130, id:1112},
+  {name:"Eddga", respawn:130, id:1115},
+  {name:"Evil Snake Lord", respawn:104, id:1418},
+  {name:"Fallen Bishop", respawn:130, id:1871},
+  {name:"Garm", respawn:130, id:1252},
+  {name:"Ghostring - HIDDEN", respawn:113, id:1120},
+  {name:"Ghostring - PAYON FIELD", respawn:60, id:1120},
+  {name:"Ghostring - SUNKEN", respawn:33, id:1120},
+  {name:"Gloom Under Night", respawn:310, id:1768},
+  {name:"Golden Thief Bug", respawn:70, id:1086},
+  {name:"Ifrit", respawn:670, id:1832},
+  {name:"Incantation Samurai", respawn:101, id:1492},
+  {name:"Kiel-D-01", respawn:130, id:1734},
+  {name:"Lady Tanee", respawn:430, id:1688},
+  {name:"Lord of Death", respawn:130, id:1373},
+  {name:"Mistress", respawn:130, id:1059},
+  {name:"Moonlight Flower", respawn:70, id:1150},
+  {name:"Orc Hero", respawn:70, id:1087},
+  {name:"Orc Lord", respawn:130, id:1157},
+  {name:"Osiris", respawn:70, id:1038},
+  {name:"Phreeoni", respawn:130, id:1159},
+  {name:"RSX-0806", respawn:130, id:1623},
+  {name:"Stormy Knight", respawn:70, id:1251},
+  {name:"Tao Gunka", respawn:310, id:1583},
+  {name:"Thanatos", respawn:130, id:1708},
+  {name:"Turtle General", respawn:70, id:1312},
+  {name:"Valkyrie Randgris", respawn:490, id:1751},
+  {name:"Vesper", respawn:130, id:1685},
+  {name:"Wounded Moroc", respawn:780, id:1917}
+];
+
+let mvps = JSON.parse(localStorage.getItem("mvps")) || {};
+
+function save(){
+  localStorage.setItem("mvps", JSON.stringify(mvps));
+}
+
+function render(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+
+  // Copy MVP_LIST with index
+  const mvpsWithIndex = MVP_LIST.map((mvp, i) => ({...mvp, index: i}));
+
+  // Sort active timers first
+  mvpsWithIndex.sort((a,b)=>{
+    const aActive = mvps[a.index]?.nextSpawn ? 0 : 1;
+    const bActive = mvps[b.index]?.nextSpawn ? 0 : 1;
+    return aActive - bActive;
+  });
+
+  mvpsWithIndex.forEach(mvp=>{
+    const i = mvp.index;
+    const data = mvps[i] || {};
+
+    const div = document.createElement("div");
+    div.className = "card " + (data.nextSpawn ? "active" : "");
+
+    // Use local image or fallback
+    const imgPath = `images/${mvp.id}.png`;
+
+    div.innerHTML = `
+      <img src="${imgPath}" onerror="this.src='images/default.png'">
+      <div><b>${mvp.name}</b></div>
+      <div>${""}</div>
+      
+      <div class="time" id="time-${i}"></div>
+      <input type="datetime-local" id="input-${i}">
+      <button class="set-btn" onclick="setTime(${i})">Set</button>
+
+      
+
+      ${data.nextSpawn ? `<button class="clear-btn" onclick="clearTime(${i})">Clear</button>` : ""}
+    `;
+
+    grid.appendChild(div);
+  });
+}
+
+function setTime(i){
+  const input = document.getElementById("input-"+i).value;
+  if(!input) return alert("Select time!");
+
+  const killTime = new Date(input);
+  const respawn = MVP_LIST[i].respawn;
+
+  mvps[i] = {
+    nextSpawn: new Date(killTime.getTime() + respawn*60000),
+    alerted:false
+  };
+
+  save();
+  render();
+}
+
+function clearTime(i){
+  delete mvps[i];
+  save();
+  render();
+}
+
+function resetAll(){
+  if(confirm("Clear all timers?")){
+    mvps = {};
+    save();
+    render();
+  }
+}
+
+setInterval(()=>{
+  const now = new Date();
+
+  MVP_LIST.forEach((mvp,i)=>{
+    const el = document.getElementById("time-"+i);
+    if(!el) return;
+
+    const data = mvps[i];
+    if(!data) return;
+
+    const diff = new Date(data.nextSpawn) - now;
+
+    if(diff <= 0){
+      el.className = "time spawned";
+      el.innerText = "SPAWNED";
+
+      if(!data.alerted){
+        document.getElementById("alertSound").play();
+        data.alerted = true;
+        save();
+      }
+
+    } else {
+      const mins = Math.floor(diff/60000);
+      const secs = Math.floor((diff%60000)/1000);
+
+      let color = "green";
+      if(mins <= 5) color = "red";
+      else if(mins <= 15) color = "yellow";
+
+      el.className = "time " + color;
+      el.innerText = `${mins}m ${secs}s`;
+    }
+  });
+
+},1000);
+
+render();
+</script>
+
+</body>
+</html>
